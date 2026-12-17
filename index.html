@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hawk-Dove: Game Theory</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Press+Start+2P&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{--void:#050b17;--navy:#0b1d38;--deep:#050b17;--sea:#0f2f55;--line:#1c4a7a;--cyan:#38e0f5;--red:#ff4d5a;--gold:#ffc83a;--ink:#e8f1ff;--mute:#8fb0d6}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:linear-gradient(#0f3a5f,#0a2444 30%,#071530 62%,#050b17);color:var(--ink);font:19px/1.45 'Pixelify Sans',monospace}
+h1,h2,h3{font-family:'Press Start 2P',monospace;font-weight:400;line-height:1.25}
+h2{font-size:clamp(22px,4.5vw,40px);margin:24px 0 18px}
+h3{font-size:14px;color:var(--gold);margin-bottom:12px}
+nav{position:fixed;z-index:9;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;font:14px Silkscreen,monospace}
+.logo,.menu{background:#0a1730;border:3px solid #1c3a66;box-shadow:4px 4px 0 var(--void);display:flex;align-items:center}
+.logo{gap:10px;padding:10px 14px}.logo i{width:12px;height:12px;background:var(--cyan)}
+.menu{padding:4px}
+nav a{color:var(--ink);text-decoration:none;padding:9px 11px}
+nav a:hover{color:var(--cyan)}
+nav a.go{background:var(--red);border:3px solid #ff8a92}
+nav a.go:hover{background:var(--gold);color:var(--void)}
+section{max-width:1000px;margin:auto;padding:90px 24px 30px}
+.hero{max-width:none;min-height:100vh;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;color:#0d2a4a;padding:100px 20px 25vh;background:linear-gradient(#78a9d4,#b9d8ea 55%,#e3f2f8 72%)}
+.hero>*{position:relative;z-index:2}
+.hero h1{font-size:clamp(30px,8vw,92px);color:var(--void);text-shadow:5px 0 var(--red),-5px 0 var(--cyan)}
+.hero p{font:clamp(14px,2vw,19px) Silkscreen,monospace;max-width:720px}
+.hero .water,.hero .sun,.hero .cloud{position:absolute;z-index:0}
+.water{left:0;right:0;bottom:0;height:24%;border-top:6px solid #6fb0d8;background:repeating-linear-gradient(transparent 0 6px,#0002 6px 8px),linear-gradient(#1d5f8f,#0f3a5f)}
+.sun{top:14%;right:14%;width:110px;height:110px;background:#ffd97a;clip-path:polygon(30% 0,70% 0,70% 10%,90% 10%,90% 30%,100% 30%,100% 70%,90% 70%,90% 90%,70% 90%,70% 100%,30% 100%,30% 90%,10% 90%,10% 70%,0 70%,0 30%,10% 30%,10% 10%,30% 10%)}
+.cloud{width:220px;height:66px;background:#fff;clip-path:polygon(0 60%,10% 60%,10% 40%,25% 40%,25% 20%,50% 20%,50% 0,75% 0,75% 30%,90% 30%,90% 60%,100% 60%,100% 100%,0 100%);animation:drift 18s steps(40) infinite alternate}
+@keyframes drift{to{transform:translateX(60px)}}
+.hero #heroBirds{position:absolute;inset:0;pointer-events:none}
+#heroBirds svg{position:absolute;width:110px;left:6%;bottom:22%;animation:bob 2.4s steps(4) infinite}
+#heroBirds svg+svg{left:auto;right:7%;bottom:55%;animation-delay:-1.2s}
+@keyframes bob{50%{transform:translateY(-14px)}}
+button{font:14px Silkscreen,monospace;letter-spacing:.1em;color:var(--ink);background:#0a1730;border:3px solid var(--cyan);box-shadow:4px 4px 0 var(--void);padding:13px 20px;cursor:pointer;transition:transform .08s,box-shadow .08s}
+button:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--cyan);background:#0f2a52}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button.on,button.hawk{border-color:var(--red)}button.on{background:#4a1426}
+button.hawk:hover,button.on:hover{box-shadow:7px 7px 0 var(--red)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.zone{display:flex;align-items:center;gap:14px;font:14px Silkscreen,monospace;color:var(--mute)}
+.zone b{color:var(--cyan)}.zone u{flex:1;border-top:2px dashed #2a5a8c}.zone em{color:var(--red);font-style:normal}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.card,.stage{background:var(--navy);border:3px solid var(--line);box-shadow:6px 6px 0 var(--void);padding:22px}
+.card{transition:transform .15s,border-color .15s}
+.card:hover{transform:translate(-3px,-3px);border-color:var(--cyan)}
+.stage{margin:20px 0}
+.scene{position:relative;height:200px;border-bottom:14px solid #45506e;background:repeating-linear-gradient(90deg,#12315a 0 90px,#1d5f8f 90px 150px) top/100% 70px no-repeat}
+.scene>div{position:absolute;bottom:0;width:90px;text-align:center;transition:left .6s steps(6),bottom .6s steps(6)}
+.scene svg{width:80px;display:block;margin:auto}
+.say{background:#fff;color:var(--void);min-height:28px;visibility:hidden}
+.note{min-height:60px;margin-top:16px;padding:12px 14px;background:#0a1730;border-left:6px solid var(--gold)}
+table{width:100%;border-collapse:separate;border-spacing:8px;text-align:center}
+td,th{background:var(--navy);border:3px solid var(--line);padding:14px 8px;font-weight:400}
+th{font:13px Silkscreen,monospace;color:var(--mute)}
+td{font:15px 'Press Start 2P',monospace;transition:transform .1s}
+td:hover,td.hit{border-color:var(--gold);background:#3a3550;transform:scale(1.05)}
+.big{font:22px 'Press Start 2P',monospace;color:var(--cyan)}
+label{display:block;margin-bottom:16px;font:13px Silkscreen,monospace;color:var(--mute)}label b{color:var(--gold)}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:10px;margin-top:12px;background:#12315a;border:2px solid var(--line);cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:26px;background:var(--cyan);border:3px solid var(--void)}
+input[type=range]::-moz-range-thumb{width:18px;height:22px;background:var(--cyan);border:3px solid var(--void);border-radius:0}
+#flock{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:24px 0;padding:16px;background:#07122a;border:3px solid var(--line)}
+#flock i{aspect-ratio:1;background:var(--cyan);border-radius:50% 50% 0 0}
+#flock i.h{background:var(--red);border-radius:0;clip-path:polygon(0 0,50% 30%,100% 0,75% 100%,25% 100%)}
+#gauge{position:fixed;z-index:8;right:22px;top:100px;bottom:120px;width:4px;background:#2a5a8c}
+#diver{position:absolute;left:-16px;width:36px}
+#dbox{position:fixed;z-index:8;right:12px;bottom:12px;padding:8px 14px;background:#0a1730;border:3px solid var(--cyan);font:12px Silkscreen,monospace}
+#dbox b{display:block;font-size:18px;color:var(--cyan)}
+@media(max-width:1100px){#gauge,#dbox{display:none}}
+@media(max-width:760px){.logo,nav a:not(.go){display:none}nav{justify-content:flex-end}.sun,#heroBirds{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><a class="logo" href="#top"><i></i>HAWK-DOVE GROUP 5</a><div class="menu"><a href="#how">THE GAME</a><a href="#watch">WATCH</a><a href="#lab">LAB</a><a href="#class">ACTIVITY</a><a class="go" href="#play">PLAY NOW</a></div></nav>
+<div id="gauge" aria-hidden="true"><div id="diver"></div></div><div id="dbox" aria-hidden="true">DEPTH<b id="dep">0 M</b></div>
+
+<section class="hero" id="top">
+  <div class="sun"></div><div class="cloud" style="top:20%;left:8%"></div><div class="cloud" style="top:52%;right:8%"></div><div class="water"></div>
+  <h1>HAWK-DOVE</h1>
+  <p style="font-size:1.8rem">An Interactive Game Theory Simulation</p>
+  <div class="birds" id="heroBirds"></div>
+  <button onclick="location.hash='watch'">BEGIN DESCENT</button>
+</section>
+
+<section id="how">
+  <div class="zone"><b>Sunlight zone</b><span>the rules</span><u></u><em>200 M</em></div>
+  <h2>The game in one minute</h2>
+  <div class="row grid">
+    <div class="card"><h3 style="color:var(--red)">Hawk</h3>Insists on the seat and will not back down.</div>
+    <div class="card"><h3 style="color:var(--cyan)">Dove</h3>Avoids a fight and yields when challenged.</div>
+    <div class="card"><h3 style="color:var(--gold)">Points</h3>The seat is worth V = 4. A fight costs C = 8.</div>
+  </div>
+  <p>Two Hawks: each has an equal chance to win (+4) or lose the fight (−8), so each averages −2. Two Doves: they settle who sits by chance, so each averages 2.</p>
+</section>
+
+<section id="watch">
+  <div class="zone"><b>Twilight zone</b><span>see it in action</span><u></u><em>1,000 M</em></div>
+  <h2>Watch it happen</h2>
+  <div class="stage">
+    <div class="scene">
+      <div id="p1"><div class="say"></div><span></span>Ana</div>
+      <div id="seat" style="left:calc(50% - 45px)"></div>
+      <div id="p2"><div class="say"></div><span></span>Ben</div>
+    </div>
+    <p class="note" id="story" aria-live="polite"></p>
+    <div class="row">
+      <button id="auto">Play all scenarios</button>
+      <button onclick="stop();next()">Next step</button>
+    </div>
+    <div class="row" id="picks"></div>
+  </div>
+  <div id="m1"></div>
+</section>
+
+<section id="play">
+  <div class="zone"><b>Midnight zone</b><span>your move</span><u></u><em>4,000 M</em></div>
+  <h2>Your turn: 10 rides</h2>
+  <p>You are now the commuter. Pick a type of rider to face, then choose your move each ride.</p>
+  <div class="row" id="foes"></div>
+  <div class="stage">
+    <div class="row"><span>Ride <b id="round">0</b>/10</span><span>You <b class="big" id="you">0</b></span><span>Ben <b class="big" id="ben">0</b></span></div>
+    <div class="row">
+      <button class="hawk" onclick="play('H')">Be a Hawk</button>
+      <button onclick="play('D')">Be a Dove</button>
+      <button onclick="reset()">Restart</button>
+    </div>
+    <p class="note" id="result" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="lab">
+  <div class="zone"><b>The abyss</b><span>pressure: a lot</span><u></u><em>6,000 M</em></div>
+  <h2>Scenario lab</h2>
+  <p>Picture 100 commuters riding every day. Strategies that score better get copied. What mix is left?</p>
+  <div class="row" id="presets"></div>
+  <div class="grid">
+    <div class="card">
+      <label>Value of the seat (V): <b id="vo"></b><input type="range" id="v" min="1" max="12" value="4"></label>
+      <label>Cost of a fight (C): <b id="co"></b><input type="range" id="c" min="1" max="12" value="8"></label>
+      <label>Hawks at the start: <b id="po"></b>%<input type="range" id="p" min="1" max="99" value="90"></label>
+      <button onclick="run()">Run simulation</button>
+    </div>
+    <div id="m2"></div>
+  </div>
+  <div id="flock" aria-hidden="true"></div>
+  <p class="note" id="lr" aria-live="polite"></p>
+</section>
+
+<section id="class">
+  <div class="zone"><b>The seabed</b><span>bring it to class</span><u></u><em>10,900 M</em></div>
+  <h2>Class activity: The Last Seat</h2>
+  <div class="grid">
+    <div class="card"><h3>Set up</h3>Form pairs. Put one chair between them. Each player secretly holds a Hawk or Dove card.</div>
+    <div class="card"><h3>Play</h3>Reveal together, score using the table, and repeat for 10 rounds. Toss a coin to decide who sits when both pick the same card.</div>
+    <div class="card"><h3>Talk about it</h3>Did fighting pay off? Did you take turns? What changes if the fight costs less than the seat?</div>
+  </div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+function sprite(rows,colors){
+  let r='';
+  rows.forEach((row,y)=>[...row].forEach((k,x)=>{if(colors[k])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${colors[k]}"/>`}));
+  return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+const bird=['....bbbb..','...bbbkbyy','...bbbbby.','b..bbbb...','bbbbwwbb..','.bbwwwwb..','..bbwwb...','....y.y...'];
+const person=['..hhhh..','.hhhhhh.','..ssss..','..ssss..','.tttttt.','sttttttts','.tttttt.','..pppp..','..p..p..','..p..p..'];
+const chair=['g.......','g.......','g.......','gggggggg','g......g','g......g'];
+$('heroBirds').innerHTML=sprite(bird,{b:'#8a4b32',k:'#000',y:'#ffcc4d',w:'#f3e3c3'})+sprite(bird,{b:'#fff',k:'#000',y:'#ff9a3d',w:'#cfe4f5'});
+['p1','p2'].forEach((id,i)=>$(id).querySelector('span').innerHTML=sprite(person,{h:'#2a1b14',s:'#e7ad82',t:i?'#ffcc4d':'#ff5257',p:'#0a1226'}));
+$('seat').innerHTML=sprite(chair,{g:'#4fe0f5'})+'Seat';
+
+const name={H:'Hawk',D:'Dove'};
+const pay=(a,b,V=4,C=8)=>a==='H'?(b==='H'?(V-C)/2:V):(b==='H'?0:V/2);
+function matrix(el,V,C){
+  const cell=(a,b)=>`<td data-k="${a+b}">${pay(a,b,V,C)}, ${pay(b,a,V,C)}</td>`;
+  $(el).innerHTML=`<table><tr><th>Ana / Ben</th><th>Hawk</th><th>Dove</th></tr><tr><th>Hawk</th>${cell('H','H')}${cell('H','D')}</tr><tr><th>Dove</th>${cell('D','H')}${cell('D','D')}</tr></table>`;
+}
+matrix('m1',4,8);
+
+/* Watch */
+const scenes=['HH','HD','DH','DD'];
+let sc=0,step=0,timer=null,winner=0;
+function draw(){
+  const k=scenes[sc],p=[$('p1'),$('p2')];
+  p.forEach((e,i)=>{
+    e.style.left=i?'calc(100% - 90px)':'0px';e.style.bottom='0px';
+    const s=e.querySelector('.say');s.textContent=name[k[i]]+'!';s.style.visibility=step?'visible':'hidden';
+  });
+  document.querySelectorAll('#m1 td').forEach(td=>td.classList.toggle('hit',step===2&&td.dataset.k===k));
+  [...$('picks').children].forEach((b,i)=>b.classList.toggle('on',i===sc));
+  let t=`${name[k[0]]} vs ${name[k[1]]}. Sean got off the jeepney and it opened a seat. Ana and Ben both see it.`;
+  if(step===1)t=`Ana chooses ${name[k[0]]}. Ben chooses ${name[k[1]]}.`;
+  if(step===2){
+    const w=k==='HD'?0:k==='DH'?1:winner;
+    p[w].style.left='calc(50% - 45px)';p[w].style.bottom='22px';
+    const who=['Ana','Ben'][w];
+    t={HH:`They argue over the seat. ${who} gets it this time, but the fight is costly: on average each scores −2.`,
+       HD:'Ben yields, so Ana sits. Ana +4, Ben 0.',DH:'Ana yields, so Ben sits. Ana 0, Ben +4.',
+       DD:`Both are polite. A coin toss lets ${who} sit: on average each scores 2.`}[k];
+  }
+  $('story').textContent=t;
+}
+function next(){
+  if(step<2){step++;if(step===2)winner=Math.random()<.5?0:1}else{step=0;sc=(sc+1)%4}
+  draw();
+}
+function stop(){clearInterval(timer);timer=null;$('auto').textContent='Play all scenarios'}
+$('auto').onclick=()=>{
+  if(timer)return stop();
+  sc=0;step=0;draw();$('auto').textContent='Pause';
+  timer=setInterval(()=>{next();if(sc===3&&step===2)stop()},1800);
+};
+scenes.forEach((k,i)=>{
+  const b=document.createElement('button');
+  b.textContent=name[k[0]]+' vs '+name[k[1]];
+  b.onclick=()=>{stop();sc=i;step=0;draw();next()};
+  $('picks').append(b);
+});
+draw();
+
+/* Play */
+const foes={'Coin flipper':()=>Math.random()<.5?'H':'D','Always Hawk':()=>'H','Always Dove':()=>'D','Copycat':()=>last};
+let foe='Coin flipper',n=0,a=0,b=0,last='D';
+function reset(){
+  n=a=b=0;last='D';
+  $('round').textContent=$('you').textContent=$('ben').textContent=0;
+  $('result').textContent=foe==='Copycat'?'Copycat starts as a Dove, then repeats your previous move.':'Make your first move.';
+}
+function play(m){
+  if(n>=10)return;
+  const o=foes[foe]();last=m;n++;a+=pay(m,o);b+=pay(o,m);
+  $('round').textContent=n;$('you').textContent=a;$('ben').textContent=b;
+  let t=`You: ${name[m]}. Ben: ${name[o]}. You scored ${pay(m,o)}, Ben scored ${pay(o,m)}.`;
+  if(n===10)t+=a>b?' Final: you win.':a<b?' Final: Ben wins.':' Final: a tie.';
+  $('result').textContent=t;
+}
+Object.keys(foes).forEach(f=>{
+  const btn=document.createElement('button');btn.textContent=f;
+  if(f===foe)btn.className='on';
+  btn.onclick=()=>{foe=f;[...$('foes').children].forEach(x=>x.classList.toggle('on',x===btn));reset()};
+  $('foes').append(btn);
+});
+reset();
+
+/* Lab */
+$('flock').innerHTML='<i></i>'.repeat(100);
+let sim=null;
+function show(x){[...$('flock').children].forEach((e,i)=>e.className=i<Math.round(x*100)?'h':'')}
+function sync(){
+  clearInterval(sim);
+  $('vo').textContent=$('v').value;$('co').textContent=$('c').value;$('po').textContent=$('p').value;
+  matrix('m2',+$('v').value,+$('c').value);show($('p').value/100);
+  $('lr').textContent='Red shapes are Hawks, blue domes are Doves. Press Run simulation.';
+}
+function run(){
+  sync();
+  const V=+$('v').value,C=+$('c').value;let x=$('p').value/100,day=0;
+  sim=setInterval(()=>{
+    const h=x*pay('H','H',V,C)+(1-x)*V,d=(1-x)*V/2;
+    x=Math.min(1,Math.max(0,x+x*(1-x)*(h-d)/Math.max(V,C)));
+    day++;show(x);
+    $('lr').textContent=`Day ${day}: ${Math.round(x*100)}% Hawks, ${100-Math.round(x*100)}% Doves.`;
+    if(day>=80){
+      clearInterval(sim);
+      $('lr').textContent+=V<C?` Theory predicts a stable mix of V/C = ${Math.round(V/C*100)}% Hawks. Fighting is too costly for everyone to be a Hawk.`:' The seat is worth at least as much as the fight costs, so theory predicts that Hawks take over.';
+    }
+  },100);
+}
+['v','c','p'].forEach(id=>$(id).oninput=sync);
+[['Normal ride',4,8],['Very tired, seat matters',10,4],['Nasty fight',2,12]].forEach(([t,V,C])=>{
+  const btn=document.createElement('button');btn.textContent=t;
+  btn.onclick=()=>{$('v').value=V;$('c').value=C;run()};
+  $('presets').append(btn);
+});
+sync();
+
+$('diver').innerHTML=sprite(person,{h:'#ffc83a',s:'#38e0f5',t:'#d8c89a',p:'#ffc83a'});
+function dive(){
+  const f=Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
+  $('diver').style.top=f*92+'%';
+  $('dep').textContent=Math.round(f*10900).toLocaleString('en-US')+' M';
+}
+addEventListener('scroll',dive,{passive:true});dive();
+</script>
+</body>
+</html>
